@@ -1,0 +1,76 @@
+{
+  "uid": "tg-llm-router-overview",
+  "title": "tg-llm-router — Multi-LLM & RAG Telemetry",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Service Status",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "targets": [{ "expr": "tg_llm_router_up", "instant": true, "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Memory RSS (KiB)",
+      "gridPos": { "h": 4, "w": 5, "x": 4, "y": 0 },
+      "targets": [{ "expr": "tg_llm_router_rss_bytes / 1024", "instant": true, "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "deckbytes" } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Authorized Requests",
+      "gridPos": { "h": 4, "w": 5, "x": 9, "y": 0 },
+      "targets": [{ "expr": "tg_llm_router_requests_authorized_total", "instant": true, "refId": "A" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Provider Failovers",
+      "gridPos": { "h": 4, "w": 5, "x": 14, "y": 0 },
+      "targets": [{ "expr": "tg_llm_router_failovers_total", "instant": true, "refId": "A" }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Intrusions Blocked",
+      "gridPos": { "h": 4, "w": 5, "x": 19, "y": 0 },
+      "targets": [{ "expr": "tg_llm_router_intrusions_blocked_total", "instant": true, "refId": "A" }]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "LLM Calls by Provider & Status (rate / 5m)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        {
+          "expr": "rate(tg_llm_router_provider_calls_total[5m])",
+          "legendFormat": "{{provider}} ({{status}})",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Upstream Latency (ms) & Local RAG Hits",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        { "expr": "tg_llm_router_last_latency_ms", "legendFormat": "Last latency (ms)", "refId": "A" },
+        { "expr": "increase(tg_llm_router_rag_hits_total[15m])", "legendFormat": "RAG hits (15m)", "refId": "B" }
+      ]
+    }
+  ]
+}

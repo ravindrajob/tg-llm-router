@@ -1,0 +1,29 @@
+groups:
+  - name: tg_llm_router_alerts
+    rules:
+      - alert: TgLlmRouterDown
+        expr: up{job="tg-llm-router"} == 0 or tg_llm_router_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "tg-llm-router is unreachable"
+          description: "The Telegram LLM router metrics endpoint has been down for 2 minutes."
+
+      - alert: TgLlmRouterHighFailoverRate
+        expr: increase(tg_llm_router_failovers_total[10m]) >= 5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Frequent LLM provider failovers detected"
+          description: "{{ $value }} provider failovers occurred in the last 10 minutes. Check primary API quota or latency."
+
+      - alert: TgLlmRouterIntrusionSpike
+        expr: increase(tg_llm_router_intrusions_blocked_total[5m]) >= 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Unauthorized Telegram / webhook attempts blocked"
+          description: "{{ $value }} unauthorized requests were rejected in the last 5 minutes."

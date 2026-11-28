@@ -1,0 +1,124 @@
+# tg-llm-router — Universal Multi-LLM & Local RAG Telegram Router
+# Secrets NEVER go in this file: reference environment variables stored in .env (chmod 600).
+# Editing this file while running triggers automatic zero-downtime hot-reload (mtime check).
+
+server:
+  bind: "127.0.0.1:8080"            # Webhook or --demo HTTP bind
+  metrics_bind: "127.0.0.1:9287"    # Prometheus /metrics and /healthz bind
+  webhook_path: "/webhook/telegram" # Used only when telegram.mode == "webhook"
+
+telegram:
+  # "polling" (default): works behind NAT/firewall with zero reverse-proxy or HTTPS setup.
+  # "webhook": requires an HTTPS reverse-proxy forwarding to server.bind + webhook_secret_env.
+  mode: "polling"
+  bot_token_env: "TELEGRAM_BOT_TOKEN"
+  webhook_secret_env: "TELEGRAM_WEBHOOK_SECRET"
+  poll_timeout_secs: 25
+  api_base: "https://api.telegram.org"
+
+defaults:
+  # Ordered failover chain: if the first provider returns HTTP 429/5xx or times out,
+  # tg-llm-router seamlessly falls back to the next provider with an API key set.
+  failover_order: [gemini, claude, openai, grok, mistral, deepseek, ollama]
+  rate_limit_per_min: 15
+  max_history_turns: 8
+  timeout_secs: 25
+  default_profile: "assistant"
+  max_reply_chars: 3800
+
+# 3 universal adapters cover virtually any cloud or local LLM:
+#   - openai_compat : OpenAI, xAI Grok, Mistral, DeepSeek, Groq, OpenRouter, Ollama, LM Studio, vLLM, Azure OpenAI
+#   - anthropic     : Anthropic Claude direct & Azure Anthropic
+#   - gemini        : Google Gemini (AI Studio / Vertex)
+providers:
+  gemini:
+    adapter: "gemini"
+    base_url: "https://generativelanguage.googleapis.com/v1beta"
+    model: "gemini-2.5-flash"
+    api_key_env: "GEMINI_API_KEY"
+    timeout_secs: 25
+    max_tokens: 1024
+
+  claude:
+    adapter: "anthropic"
+    base_url: "https://api.anthropic.com/v1"
+    model: "claude-sonnet-4-20250514"
+    api_key_env: "ANTHROPIC_API_KEY"
+    timeout_secs: 30
+    max_tokens: 1024
+
+  openai:
+    adapter: "openai_compat"
+    base_url: "https://api.openai.com/v1"
+    model: "gpt-4.1-mini"
+    api_key_env: "OPENAI_API_KEY"
+    timeout_secs: 25
+    max_tokens: 1024
+
+  grok:
+    adapter: "openai_compat"
+    base_url: "https://api.x.ai/v1"
+    model: "grok-3-mini"
+    api_key_env: "XAI_API_KEY"
+    timeout_secs: 25
+    max_tokens: 1024
+
+  mistral:
+    adapter: "openai_compat"
+    base_url: "https://api.mistral.ai/v1"
+    model: "mistral-small-latest"
+    api_key_env: "MISTRAL_API_KEY"
+    timeout_secs: 25
+    max_tokens: 1024
+
+  deepseek:
+    adapter: "openai_compat"
+    base_url: "https://api.deepseek.com/v1"
+    model: "deepseek-chat"
+    api_key_env: "DEEPSEEK_API_KEY"
+    timeout_secs: 30
+    max_tokens: 1024
+
+  ollama:
+    adapter: "openai_compat"
+    base_url: "http://127.0.0.1:11434/v1"
+    model: "llama3.2"
+    api_key_env: "OLLAMA_API_KEY" # Optional for local Ollama
+    allow_insecure_local_http: true
+    timeout_secs: 60
+    max_tokens: 1024
+
+# Switchable agent profiles (/profiles, /profile <name>).
+# Attach a local knowledge_dir containing .md/.txt files to enable zero-dependency Markdown RAG.
+profiles:
+  assistant:
+    description: "General-purpose concise AI assistant"
+    system_prompt: "You are a concise, accurate assistant. Reply in the user's language."
+
+  rag_docs:
+    description: "Local Markdown RAG knowledge-base agent (runbooks, docs, notes)"
+    system_prompt: "Answer strictly from the provided local knowledge excerpts. Cite the source section and state explicitly when the answer is not in the documents."
+    knowledge_dir: "./knowledge"
+    rag_top_k: 3
+    rag_max_chars: 3500
+
+  devops_sre:
+    description: "DevOps / SRE incident triage and ChatOps assistant"
+    system_prompt: "You are a pragmatic SRE. Prioritize root-cause diagnosis, safe rollback steps, and concrete verification commands."
+    knowledge_dir: "./knowledge"
+    preferred_provider: "claude"
+    rag_top_k: 3
+    rag_max_chars: 3500
+
+  local_private:
+    description: "100% local private assistant routed exclusively to Ollama"
+    system_prompt: "You are a private local assistant. Keep answers structured and brief."
+    preferred_provider: "ollama"
+
+# Fail-closed Telegram user allowlist (get your numeric ID from @userinfobot).
+# Any user ID not listed here is silently blocked and counted in tg_llm_router_intrusions_blocked_total.
+allowed_users:
+  123456789:
+    role: "admin"
+    default_profile: "assistant"
+    rate_limit_per_min: 20

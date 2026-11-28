@@ -1,0 +1,16 @@
+[package]
+name = "tg-llm-router"
+version = "1.0.0"
+edition = "2021"
+description = "Zero-dependency Rust (std-only) Telegram Multi-LLM & local Markdown RAG router with hot-reload config.yaml, failover, polling/webhook modes and Prometheus metrics"
+license = "MIT"
+repository = "https://github.com/ravindrajob/tg-llm-router"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

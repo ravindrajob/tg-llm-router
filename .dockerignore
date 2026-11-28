@@ -1,0 +1,9 @@
+target/
+.git/
+.env
+config.yaml
+tests/
+monitoring/
+dist/
+__pycache__/
+.pytest_cache/
